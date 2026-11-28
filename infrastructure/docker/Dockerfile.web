@@ -1,0 +1,23 @@
+FROM node:22-alpine AS builder
+WORKDIR /app/apps/web
+
+COPY apps/web/package.json apps/web/package-lock.json* ./
+RUN npm ci || npm install
+
+COPY apps/web ./
+ARG NEXT_PUBLIC_API_URL=/api/v1
+ENV NEXT_PUBLIC_API_URL=$NEXT_PUBLIC_API_URL
+RUN npm run build
+
+FROM node:22-alpine AS runner
+WORKDIR /app
+ENV NODE_ENV=production \
+    PORT=3000 \
+    HOSTNAME=0.0.0.0
+
+COPY --from=builder /app/apps/web/.next/standalone ./
+COPY --from=builder /app/apps/web/.next/static ./.next/static
+COPY --from=builder /app/apps/web/public ./public
+
+EXPOSE 3000
+CMD ["node", "server.js"]

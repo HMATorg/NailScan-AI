@@ -1,0 +1,158 @@
+{
+  "archive_name": "nailscan_persistent_v4.zip",
+  "archive_sha256": "f82b6527d8a06ab3cd5fe7f381c5fd09b9f57ccde2b790cc90417e05ff5a4738",
+  "sha256_verified": true,
+  "total_files": 25,
+  "files": [
+    {
+      "archive_path": "README.txt",
+      "installed_path": "artifacts/manifests/README.txt",
+      "size_bytes": 335,
+      "sha256": "9c17158e32154df4471b5c8256051d3dfa88ee0546f8e1ceb8e080706b7af996"
+    },
+    {
+      "archive_path": "models/champion_cnn.pth",
+      "installed_path": "artifacts/models/champion_cnn.pth",
+      "size_bytes": 73739769,
+      "sha256": "c01a95cdd0f1a6431734e33dcd5f3f284dc0536ec0ec0a65b38440c13e33a46a"
+    },
+    {
+      "archive_path": "models/class_mapping.json",
+      "installed_path": "artifacts/models/class_mapping.json",
+      "size_bytes": 498,
+      "sha256": "906ed51c4f6b561006220fb1ee37d005db2fff5c1fa6162cf926644bdd9ba4ac"
+    },
+    {
+      "archive_path": "models/densenet201_best.pth",
+      "installed_path": "artifacts/models/densenet201_best.pth",
+      "size_bytes": 73739769,
+      "sha256": "c01a95cdd0f1a6431734e33dcd5f3f284dc0536ec0ec0a65b38440c13e33a46a"
+    },
+    {
+      "archive_path": "models/densenet201_done.json",
+      "installed_path": "artifacts/models/densenet201_done.json",
+      "size_bytes": 216,
+      "sha256": "b622f5045459f26041516f7fde0a021cb40a186f910c0226a0fd7fd9d2952ef1"
+    },
+    {
+      "archive_path": "models/efficientnetv2_s_best.pth",
+      "installed_path": "artifacts/models/efficientnetv2_s_best.pth",
+      "size_bytes": 81606091,
+      "sha256": "f19d6b3a301c7f6844043d5afdadda688f419cd9d9b7f4ac72cac23a25affac1"
+    },
+    {
+      "archive_path": "models/efficientnetv2_s_done.json",
+      "installed_path": "artifacts/models/efficientnetv2_s_done.json",
+      "size_bytes": 226,
+      "sha256": "aedfe213a03867589591daefa3ad38f4b3b70dbadff33f6859e01a617aac6552"
+    },
+    {
+      "archive_path": "models/inference_config.json",
+      "installed_path": "artifacts/models/inference_config.json",
+      "size_bytes": 787,
+      "sha256": "cde4a77b5962d676e2c8db046760fce5aff2990d64d8cb44ddc09c581f6cc137"
+    },
+    {
+      "archive_path": "models/resnet50_best.pth",
+      "installed_path": "artifacts/models/resnet50_best.pth",
+      "size_bytes": 94393083,
+      "sha256": "44361506a1cfccc51923f5a833f3b648b27d01554219c17cd65d88dbf2da45d0"
+    },
+    {
+      "archive_path": "models/resnet50_done.json",
+      "installed_path": "artifacts/models/resnet50_done.json",
+      "size_bytes": 210,
+      "sha256": "826f5c963d00b1ffa096adc3cc47d294ee650b60d33e0e9667adfed425917170"
+    },
+    {
+      "archive_path": "results/classification_report.json",
+      "installed_path": "artifacts/evaluation/classification_report.json",
+      "size_bytes": 1146,
+      "sha256": "3c59963c99d576a2d33138d2f85c4564ef41b9d1565c5ce0efb1c2609916d76e"
+    },
+    {
+      "archive_path": "results/confusion_matrix.png",
+      "installed_path": "artifacts/evaluation/confusion_matrix.png",
+      "size_bytes": 71928,
+      "sha256": "bee00eb913141799b380f1db6290955a86e1dd406bcc3f61db7e3b8221b44fb4"
+    },
+    {
+      "archive_path": "results/duplicate_audit.csv",
+      "installed_path": "artifacts/evaluation/duplicate_audit.csv",
+      "size_bytes": 636104,
+      "sha256": "63d1060b8c8004bd9eb8e79dd0d819b3da76f56e51b3719a3d95edb934bfb1cb"
+    },
+    {
+      "archive_path": "results/gradcam_gallery.png",
+      "installed_path": "artifacts/evaluation/gradcam_gallery.png",
+      "size_bytes": 4676033,
+      "sha256": "5fb56fed1bd6e53a92b6ea855dda0bfe45bf7301b3785c3cc68e7548d983f32e"
+    },
+    {
+      "archive_path": "results/history_densenet201.csv",
+      "installed_path": "artifacts/evaluation/history_densenet201.csv",
+      "size_bytes": 1210,
+      "sha256": "5eba062111ce1a9893357255687014afd0496989d10d55951f9895e88023b7b3"
+    },
+    {
+      "archive_path": "results/history_efficientnetv2_s.csv",
+      "installed_path": "artifacts/evaluation/history_efficientnetv2_s.csv",
+      "size_bytes": 1396,
+      "sha256": "0689bb1d06702d7aa53d6864ce6a43ad7c4c1b0dc7a8d645c4415a416543aaee"
+    },
+    {
+      "archive_path": "results/history_resnet50.csv",
+      "installed_path": "artifacts/evaluation/history_resnet50.csv",
+      "size_bytes": 1319,
+      "sha256": "bf1bdcac17135ec0cd6a05553c492028dd3003b7fedcb2493e81c9ffd42aef44"
+    },
+    {
+      "archive_path": "results/rejected.csv",
+      "installed_path": "artifacts/evaluation/rejected.csv",
+      "size_bytes": 16,
+      "sha256": "8543c6124cb39de2eb24ed3762639c7691a34eca036d6c73bc6840c04b3d84b6"
+    },
+    {
+      "archive_path": "results/test_metrics.json",
+      "installed_path": "artifacts/evaluation/test_metrics.json",
+      "size_bytes": 441,
+      "sha256": "f6ebdc5bb26f3892344dc0a1d99fcaeb20a3705d53d2914ba4acbff3944aa1dd"
+    },
+    {
+      "archive_path": "results/test_predictions.csv",
+      "installed_path": "artifacts/evaluation/test_predictions.csv",
+      "size_bytes": 137720,
+      "sha256": "7fd6796ed3d90357306843adebbeb16b6b677bdd05fae6f0c7d16ec1b9ec5c49"
+    },
+    {
+      "archive_path": "results/validation_benchmark.csv",
+      "installed_path": "artifacts/evaluation/validation_benchmark.csv",
+      "size_bytes": 480,
+      "sha256": "be6ff28b0688a43d9c987efc6cf835c36e79157843481d4f75dc1bf43a1602b4"
+    },
+    {
+      "archive_path": "splits/ready.json",
+      "installed_path": "artifacts/manifests/splits/ready.json",
+      "size_bytes": 77,
+      "sha256": "846ee50ec5f696646a37bf28943f15dbaf89b6e50b6ab5c91a3f514eadc91ee8"
+    },
+    {
+      "archive_path": "splits/test.csv",
+      "installed_path": "artifacts/manifests/splits/test.csv",
+      "size_bytes": 200882,
+      "sha256": "5c1d1c1baffe9da79c94f923daacf746880bceb85d1bf68c82af9fcdf1655f11"
+    },
+    {
+      "archive_path": "splits/train.csv",
+      "installed_path": "artifacts/manifests/splits/train.csv",
+      "size_bytes": 935565,
+      "sha256": "32de73f6ecec09661b449f9897d5094102bdfd309733298ad196a5132c9ac541"
+    },
+    {
+      "archive_path": "splits/val.csv",
+      "installed_path": "artifacts/manifests/splits/val.csv",
+      "size_bytes": 200613,
+      "sha256": "86f7eb2dfed08f318cdf0c54e937e152445060d7ae756eff56c8a5bb449c9770"
+    }
+  ]
+}

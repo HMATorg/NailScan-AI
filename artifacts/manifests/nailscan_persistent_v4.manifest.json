@@ -1,0 +1,22 @@
+{
+  "archive": "nailscan_persistent_v4.zip",
+  "sha256": "f82b6527d8a06ab3cd5fe7f381c5fd09b9f57ccde2b790cc90417e05ff5a4738",
+  "files": 25,
+  "metrics": {
+    "accuracy": 0.984375,
+    "balanced_accuracy": 0.9858508072821737,
+    "macro_f1": 0.985486195969071,
+    "macro_f1_image_bootstrap_95ci": [
+      0.9758486215513245,
+      0.9937931034482759
+    ],
+    "weighted_f1": 0.9843760815228423,
+    "macro_ovr_roc_auc": 0.9996481449578066,
+    "log_loss": 0.0510261164941937,
+    "multiclass_brier": 0.024217630688469906,
+    "ece_15_bins": 0.010974433997438974,
+    "coverage": 1.0,
+    "selective_accuracy": 0.984375
+  },
+  "gradcam_ok": true
+}

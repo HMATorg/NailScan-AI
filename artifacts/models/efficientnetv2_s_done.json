@@ -1,0 +1,6 @@
+{
+  "model": "efficientnetv2_s",
+  "val_macro_f1": 0.9831782805330738,
+  "parameters": 20185174,
+  "checkpoint": "/content/drive/MyDrive/NailScan-AI/Training_Artifacts/nailscan_persistent_v4/models/efficientnetv2_s_best.pth"
+}

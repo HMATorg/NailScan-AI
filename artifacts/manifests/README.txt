@@ -1,0 +1,1 @@
+Research prototype only. No clinical validation. Image-level split; patient overlap cannot be ruled out. Grad-CAM is qualitative, not lesion localization proof. Load champion_cnn.pth with timm and apply inference_config.json exactly. Threshold is exploratory and does not detect out-of-distribution images. Do not tune on the test set.

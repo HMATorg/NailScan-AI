@@ -1,0 +1,26 @@
+{
+  "classes": [
+    "acral_lentiginous_melanoma",
+    "blue_finger",
+    "clubbing",
+    "healthy_nail",
+    "onychogryphosis",
+    "pitting"
+  ],
+  "class_to_idx": {
+    "acral_lentiginous_melanoma": 0,
+    "blue_finger": 1,
+    "clubbing": 2,
+    "healthy_nail": 3,
+    "onychogryphosis": 4,
+    "pitting": 5
+  },
+  "idx_to_class": {
+    "0": "acral_lentiginous_melanoma",
+    "1": "blue_finger",
+    "2": "clubbing",
+    "3": "healthy_nail",
+    "4": "onychogryphosis",
+    "5": "pitting"
+  }
+}

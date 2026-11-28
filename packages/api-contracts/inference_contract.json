@@ -1,0 +1,67 @@
+{
+  "contract_version": "1.0.0",
+  "model_id": "nailscan-densenet201-v4",
+  "architecture": "densenet201",
+  "library": "timm",
+  "checkpoint_file": "artifacts/models/champion_cnn.pth",
+  "checkpoint_sha256": "c01a95cdd0f1a6431734e33dcd5f3f284dc0536ec0ec0a65b38440c13e33a46a",
+  "num_classes": 6,
+  "classes": [
+    "acral_lentiginous_melanoma",
+    "blue_finger",
+    "clubbing",
+    "healthy_nail",
+    "onychogryphosis",
+    "pitting"
+  ],
+  "class_to_idx": {
+    "acral_lentiginous_melanoma": 0,
+    "blue_finger": 1,
+    "clubbing": 2,
+    "healthy_nail": 3,
+    "onychogryphosis": 4,
+    "pitting": 5
+  },
+  "idx_to_class": {
+    "0": "acral_lentiginous_melanoma",
+    "1": "blue_finger",
+    "2": "clubbing",
+    "3": "healthy_nail",
+    "4": "onychogryphosis",
+    "5": "pitting"
+  },
+  "preprocessing": {
+    "exif_transpose": true,
+    "color": "RGB",
+    "resize_mode": "square_pad_128_bicubic",
+    "pad_value_rgb": [128, 128, 128],
+    "interpolation": "BICUBIC",
+    "size": 224,
+    "tensor_scale": 255.0,
+    "mean": [0.485, 0.456, 0.406],
+    "std": [0.229, 0.224, 0.225]
+  },
+  "calibration": {
+    "method": "temperature_scaling",
+    "temperature": 1.6901872158050537,
+    "confidence_threshold": 0.4505201280117035,
+    "validation_coverage": 1.0,
+    "abstain_all": false
+  },
+  "gradcam": {
+    "supported_architectures": {
+      "densenet201": "features.norm5",
+      "resnet50": "layer4",
+      "efficientnetv2_s": "conv_head"
+    },
+    "default_target_layer": "features.norm5"
+  },
+  "intended_use": "research only; not a diagnosis",
+  "split_limitation": "image-level; patient IDs unavailable",
+  "training_environment": {
+    "seed": 42,
+    "torch_version": "2.14.1+cu130",
+    "timm_version": "1.0.31",
+    "python_version": "3.13.16"
+  }
+}

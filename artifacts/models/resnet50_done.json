@@ -1,0 +1,6 @@
+{
+  "model": "resnet50",
+  "val_macro_f1": 0.9651795599213271,
+  "parameters": 23520326,
+  "checkpoint": "/content/drive/MyDrive/NailScan-AI/Training_Artifacts/nailscan_persistent_v4/models/resnet50_best.pth"
+}

@@ -1,0 +1,51 @@
+{
+  "acral_lentiginous_melanoma": {
+    "precision": 0.9824561403508771,
+    "recall": 0.9911504424778761,
+    "f1-score": 0.986784140969163,
+    "support": 113.0
+  },
+  "blue_finger": {
+    "precision": 0.967741935483871,
+    "recall": 0.9782608695652174,
+    "f1-score": 0.972972972972973,
+    "support": 92.0
+  },
+  "clubbing": {
+    "precision": 0.991304347826087,
+    "recall": 0.9661016949152542,
+    "f1-score": 0.9785407725321889,
+    "support": 118.0
+  },
+  "healthy_nail": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 51.0
+  },
+  "onychogryphosis": {
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1-score": 1.0,
+    "support": 104.0
+  },
+  "pitting": {
+    "precision": 0.9696969696969697,
+    "recall": 0.9795918367346939,
+    "f1-score": 0.9746192893401016,
+    "support": 98.0
+  },
+  "accuracy": 0.984375,
+  "macro avg": {
+    "precision": 0.9851998988929674,
+    "recall": 0.9858508072821737,
+    "f1-score": 0.985486195969071,
+    "support": 576.0
+  },
+  "weighted avg": {
+    "precision": 0.9844687812464349,
+    "recall": 0.984375,
+    "f1-score": 0.9843760815228423,
+    "support": 576.0
+  }
+}

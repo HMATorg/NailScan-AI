@@ -1,0 +1,43 @@
+# Dependencies & Virtual Environments
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Next.js
+apps/web/.next/
+apps/web/out/
+apps/web/build/
+apps/web/next-env.d.ts
+
+# Environment files
+.env
+.env.local
+.env.*.local
+
+# Large trained weights & incoming archives (never commit binaries to git)
+artifacts/incoming/*.zip
+artifacts/incoming/*.sha256
+artifacts/models/*.pth
+artifacts/models/*.pt
+artifacts/models/*.safetensors
+NailScan-AI-20261128T120633Z-1-001/
+
+# Local storage & SQLite/temp files
+data/
+storage/
+*.db
+*.sqlite
+*.sqlite3
+*.log
+
+# OS & Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

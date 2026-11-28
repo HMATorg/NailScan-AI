@@ -1,0 +1,4 @@
+model,val_macro_f1,parameters,checkpoint
+densenet201,0.9879906713576877,18104454,/content/drive/MyDrive/NailScan-AI/Training_Artifacts/nailscan_persistent_v4/models/densenet201_best.pth
+efficientnetv2_s,0.9831782805330738,20185174,/content/drive/MyDrive/NailScan-AI/Training_Artifacts/nailscan_persistent_v4/models/efficientnetv2_s_best.pth
+resnet50,0.9651795599213271,23520326,/content/drive/MyDrive/NailScan-AI/Training_Artifacts/nailscan_persistent_v4/models/resnet50_best.pth
