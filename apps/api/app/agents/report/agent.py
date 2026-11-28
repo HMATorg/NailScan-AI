@@ -13,7 +13,7 @@ from app.agents.report.schemas import ReportInput, ReportOutput
 from app.database.base import AsyncSessionLocal
 from app.database.models import Report
 from app.modules.inference.engine import inference_engine
-from app.modules.reports.generator import generate_screening_pdf
+from app.modules.reports.generator import REPORT_VERSION, generate_screening_pdf
 from app.modules.storage.service import storage_service
 
 
@@ -137,7 +137,7 @@ class ReportAgent(BaseAgent[ReportInput, ReportOutput]):
         async with AsyncSessionLocal() as db:
             rep = Report(
                 screening_id=payload.screening_id,
-                report_version="2.0",
+                report_version=REPORT_VERSION,
                 storage_key=pdf_key,
                 checksum=checksum,
             )

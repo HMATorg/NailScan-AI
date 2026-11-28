@@ -53,7 +53,7 @@ from app.modules.auth.dependencies import (
 from app.modules.explainability.gradcam import gradcam_engine
 from app.modules.inference.engine import ABSTENTION_MESSAGE, inference_engine
 from app.modules.quality.service import quality_engine
-from app.modules.reports.generator import generate_screening_pdf
+from app.modules.reports.generator import REPORT_VERSION, generate_screening_pdf
 from app.modules.research.service import CLASS_EDUCATION
 from app.modules.storage.service import storage_service, strip_exif_and_encode
 
@@ -1067,11 +1067,12 @@ async def get_screening_media(
 async def _ensure_report(db: AsyncSession, s: Screening, user: User | None) -> tuple[bytes, Report]:
     if s.reports:
         latest = sorted(s.reports, key=lambda r: r.created_at)[-1]
-        try:
-            data = storage_service.get_bytes(latest.storage_key)
-            return data, latest
-        except FileNotFoundError:
-            pass
+        if latest.report_version == REPORT_VERSION:
+            try:
+                data = storage_service.get_bytes(latest.storage_key)
+                return data, latest
+            except FileNotFoundError:
+                pass
 
     orig_rec = next((i for i in s.images if i.image_type == "original"), None)
     orig_bytes = storage_service.get_bytes(orig_rec.storage_key) if orig_rec else None
@@ -1110,7 +1111,7 @@ async def _ensure_report(db: AsyncSession, s: Screening, user: User | None) -> t
     checksum = storage_service.put_bytes(key, pdf_bytes, "application/pdf")
     rep = Report(
         screening_id=s.id,
-        report_version="1.0",
+        report_version=REPORT_VERSION,
         storage_key=key,
         checksum=checksum,
     )
