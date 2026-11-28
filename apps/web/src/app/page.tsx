@@ -18,7 +18,7 @@ import {
 import { apiFetch } from "@/lib/api";
 import { formatPercent } from "@/lib/utils";
 import type { ClassEducation, EvaluationData } from "@/types/api";
-import { Badge, Card, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Badge, Card, SectionHeader } from "@/components/ui/Primitives";
 
 export default function LandingPage() {
   const { data: evalData } = useQuery({
@@ -71,8 +71,6 @@ export default function LandingPage() {
                   Explore the technology
                 </Link>
               </div>
-
-              <ResearchDisclosureBanner compact className="mt-4" />
             </div>
 
             {/* Product Preview Card */}
@@ -90,7 +88,7 @@ export default function LandingPage() {
                       </p>
                     </div>
                   </div>
-                  <Badge variant="neutral">Research Output</Badge>
+                  <Badge variant="neutral">Live Model</Badge>
                 </div>
 
                 <div className="mt-5 grid gap-4 sm:grid-cols-2">
@@ -146,18 +144,15 @@ export default function LandingPage() {
                     <p className="tabular-nums text-lg font-semibold text-[var(--text-primary)]">
                       {testMetrics ? formatPercent(testMetrics.macro_f1, 1) : "—"}
                     </p>
-                    <p className="text-xs text-[var(--text-secondary)]">Internal Test F1*</p>
+                    <p className="text-xs text-[var(--text-secondary)]">Test Macro F1</p>
                   </div>
                   <div>
                     <p className="tabular-nums text-lg font-semibold text-[var(--text-primary)]">
                       {testMetrics ? testMetrics.ece_15_bins.toFixed(3) : "—"}
                     </p>
-                    <p className="text-xs text-[var(--text-secondary)]">Calibration ECE*</p>
+                    <p className="text-xs text-[var(--text-secondary)]">Calibration ECE</p>
                   </div>
                 </div>
-                <p className="mt-3 text-[11px] text-[var(--text-secondary)]">
-                  *Measured on internal held-out test split (n = {evalData?.dataset.splits.test?.total || 576}); not externally validated clinical accuracy.
-                </p>
               </Card>
             </div>
           </div>

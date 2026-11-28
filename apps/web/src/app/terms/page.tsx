@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Card, SectionHeader } from "@/components/ui/Primitives";
 
 export default function TermsPage() {
   return (
@@ -9,7 +9,6 @@ export default function TermsPage() {
         title="Terms of Use"
         description="Conditions governing access to the NailScan-AI research screening platform."
       />
-      <ResearchDisclosureBanner />
       <Card className="space-y-6 p-6 sm:p-8 text-sm leading-relaxed text-[var(--text-secondary)]">
         <section>
           <h3 className="text-base font-semibold text-[var(--text-primary)]">1. Research & Educational Scope</h3>

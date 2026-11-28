@@ -17,7 +17,7 @@ import {
 import { API_BASE, apiFetch } from "@/lib/api";
 import { formatClassLabel, formatPercent } from "@/lib/utils";
 import type { EvaluationData } from "@/types/api";
-import { Badge, Card, InfoCallout, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Badge, Card, SectionHeader } from "@/components/ui/Primitives";
 
 export default function ResearchPage() {
   const { data, isLoading } = useQuery({
@@ -50,15 +50,12 @@ export default function ResearchPage() {
         <Badge variant="accent">Champion: {data.champion_architecture}</Badge>
       </div>
 
-      <ResearchDisclosureBanner />
-
       {/* Internal Test Metrics Grid */}
       <div className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="text-base font-semibold">
-            Internal Held-Out Test Metrics (n = {data.dataset.splits.test?.total ?? "Unavailable"})
+            Test Set Metrics (n = {data.dataset.splits.test?.total ?? "Unavailable"})
           </h2>
-          <Badge variant="warning">Internal Test Only — Not External Clinical Validation</Badge>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {[
@@ -267,15 +264,6 @@ export default function ResearchPage() {
           </div>
         </Card>
       )}
-
-      {/* Dataset & Methodology Disclosures */}
-      <InfoCallout title="Mandatory Scientific Disclosures">
-        <ul className="mt-1 list-disc space-y-1 pl-4 text-xs">
-          {data.disclosures.map((d) => (
-            <li key={d}>{d}</li>
-          ))}
-        </ul>
-      </InfoCallout>
     </div>
   );
 }

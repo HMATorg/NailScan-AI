@@ -8,7 +8,7 @@ import { apiFetch } from "@/lib/api";
 import { useAuth } from "@/components/providers";
 import { formatClassLabel, formatDateTime, formatPercent } from "@/lib/utils";
 import type { Screening } from "@/types/api";
-import { Badge, Card, ResearchDisclosureBanner } from "@/components/ui/Primitives";
+import { Badge, Card } from "@/components/ui/Primitives";
 
 export default function DashboardPage() {
   const { user, loading } = useAuth();
@@ -80,8 +80,6 @@ export default function DashboardPage() {
           </Link>
         </div>
       </div>
-
-      <ResearchDisclosureBanner compact />
 
       {/* Actual Database-Derived Metrics */}
       <div className="grid gap-4 sm:grid-cols-3">

@@ -4,7 +4,7 @@ import React from "react";
 import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import type { ClassEducation } from "@/types/api";
-import { Badge, Card, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Badge, Card, SectionHeader } from "@/components/ui/Primitives";
 
 export default function ConditionsPage() {
   const { data, isLoading } = useQuery({
@@ -19,8 +19,6 @@ export default function ConditionsPage() {
         title="Supported nail condition categories"
         description="These 6 categories are dynamically sourced from the active model's class mapping. NailScan-AI cannot classify nail conditions outside this closed set."
       />
-      <ResearchDisclosureBanner />
-
       {isLoading ? (
         <div className="grid gap-6 md:grid-cols-2">
           {[1, 2, 3, 4, 5, 6].map((i) => (

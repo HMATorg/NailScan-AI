@@ -1,5 +1,5 @@
 import React from "react";
-import { Card, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Card, SectionHeader } from "@/components/ui/Primitives";
 
 const FAQS = [
   {
@@ -40,7 +40,6 @@ export default function FaqPage() {
         title="Answers about NailScan-AI"
         description="Key clinical boundaries, technical methodology, and privacy practices."
       />
-      <ResearchDisclosureBanner />
       <div className="space-y-4">
         {FAQS.map((item) => (
           <Card key={item.q} className="p-6">

@@ -15,11 +15,8 @@ export function Footer() {
               <span className="font-semibold tracking-tight">NailScan-AI</span>
             </div>
             <p className="text-xs leading-relaxed text-[var(--text-secondary)]">
-              Explainable intelligent nail disease screening research platform powered by calibrated
+              Explainable intelligent nail condition screening platform powered by calibrated
               DenseNet-201 inference and Grad-CAM visual explanations.
-            </p>
-            <p className="text-xs font-medium text-[var(--warning)]">
-              Research prototype only — not a clinical diagnostic medical device.
             </p>
           </div>
 
@@ -59,10 +56,7 @@ export function Footer() {
         </div>
 
         <div className="mt-10 border-t border-[var(--border)] pt-6 text-xs text-[var(--text-secondary)] sm:flex sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} NailScan-AI Research Platform. All rights reserved.</p>
-          <p className="mt-2 sm:mt-0">
-            Internal dataset metrics do not represent externally validated clinical accuracy.
-          </p>
+          <p>© {new Date().getFullYear()} NailScan-AI. All rights reserved.</p>
         </div>
       </div>
     </footer>

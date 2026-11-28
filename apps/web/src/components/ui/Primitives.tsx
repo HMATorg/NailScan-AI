@@ -1,5 +1,5 @@
 import React from "react";
-import { AlertTriangle, Info } from "lucide-react";
+import { Info } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function Card({
@@ -47,32 +47,6 @@ export function Badge({
     >
       {children}
     </span>
-  );
-}
-
-export function ResearchDisclosureBanner({
-  compact = false,
-  className,
-}: {
-  compact?: boolean;
-  className?: string;
-}) {
-  return (
-    <div
-      role="note"
-      className={cn(
-        "flex items-start gap-3 rounded-xl border border-amber-500/30 bg-amber-50/70 px-4 py-3 text-amber-950 dark:bg-amber-950/25 dark:text-amber-200",
-        className
-      )}
-    >
-      <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[var(--warning)]" aria-hidden="true" />
-      <p className={cn("leading-relaxed", compact ? "text-xs" : "text-sm")}>
-        <strong className="font-semibold">Research Use Only — Not a Clinical Diagnosis.</strong>{" "}
-        NailScan-AI provides AI-assisted visual screening research outputs and qualitative Grad-CAM
-        explanations. It is not clinically validated and cannot replace evaluation by a qualified
-        healthcare professional or dermatologist.
-      </p>
-    </div>
   );
 }
 

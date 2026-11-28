@@ -50,7 +50,7 @@ export function Navbar() {
           <div className="flex flex-col leading-none">
             <span className="text-base font-semibold tracking-tight">NailScan-AI</span>
             <span className="text-[11px] font-medium text-[var(--text-secondary)]">
-              Research Screening
+              AI Nail Screening
             </span>
           </div>
         </Link>

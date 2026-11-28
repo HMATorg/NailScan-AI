@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Cpu, Eye, Gauge, Layers } from "lucide-react";
-import { Card, InfoCallout, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Card, InfoCallout, SectionHeader } from "@/components/ui/Primitives";
 
 export default function TechnologyPage() {
   return (
@@ -11,8 +11,6 @@ export default function TechnologyPage() {
         title="Calibrated deep learning with real Grad-CAM"
         description="Built around the actual trained DenseNet-201 champion checkpoint selected by validation Macro F1 across three candidate CNN architectures."
       />
-      <ResearchDisclosureBanner />
-
       <div className="grid gap-6 md:grid-cols-2">
         <Card className="p-6">
           <Layers className="h-5 w-5 text-[var(--accent)]" />

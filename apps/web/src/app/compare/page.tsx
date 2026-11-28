@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiFetch } from "@/lib/api";
 import { formatClassLabel, formatDateTime, formatPercent } from "@/lib/utils";
 import type { Screening } from "@/types/api";
-import { Badge, Card, InfoCallout } from "@/components/ui/Primitives";
+import { Badge, Card } from "@/components/ui/Primitives";
 
 export default function ComparePage() {
   const { data } = useQuery({
@@ -30,12 +30,6 @@ export default function ComparePage() {
           Side-by-Side Screening Comparison
         </h1>
       </div>
-
-      <InfoCallout title="Non-Clinical Comparison Notice">
-        Visual differences or changes in calibrated model probabilities between two photographs reflect
-        image appearance and lighting differences and must not be interpreted as clinically established
-        disease progression or improvement.
-      </InfoCallout>
 
       {items.length < 2 ? (
         <Card className="p-10 text-center text-sm text-[var(--text-secondary)]">

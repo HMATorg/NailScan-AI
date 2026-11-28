@@ -17,7 +17,7 @@ import {
 import { API_BASE, apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/components/providers";
 import type { QualityDetails, Screening, ScreeningEventItem } from "@/types/api";
-import { Badge, Card, ResearchDisclosureBanner } from "@/components/ui/Primitives";
+import { Badge, Card } from "@/components/ui/Primitives";
 
 interface LocalPreviewFeedback {
   brightness: number;
@@ -401,8 +401,6 @@ export function ScannerWorkspace() {
         </div>
       </div>
 
-      <ResearchDisclosureBanner compact />
-
       <div className="grid gap-6 lg:grid-cols-12">
         {/* Left: Capture / Upload Stage */}
         <Card className="p-5 lg:col-span-7">
@@ -625,9 +623,7 @@ export function ScannerWorkspace() {
                 className="mt-0.5 h-4 w-4 accent-[var(--accent)]"
               />
               <span className="leading-relaxed text-[var(--text-secondary)]">
-                I understand NailScan-AI is a <strong className="text-[var(--text-primary)]">research screening tool</strong>,
-                not a medical diagnosis. Technical quality checks do not verify nail presence, and
-                my photograph will be processed privately with EXIF metadata stripped.
+                I consent to private processing of this nail photograph with EXIF metadata stripped.
               </span>
             </label>
 

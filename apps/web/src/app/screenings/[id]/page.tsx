@@ -18,7 +18,7 @@ import { API_BASE, apiFetch } from "@/lib/api";
 import { formatClassLabel, formatDateTime, formatPercent } from "@/lib/utils";
 import { useAuth } from "@/components/providers";
 import type { Screening } from "@/types/api";
-import { Badge, Card, InfoCallout, ResearchDisclosureBanner } from "@/components/ui/Primitives";
+import { Badge, Card } from "@/components/ui/Primitives";
 import { GradCamViewer } from "@/features/results/GradCamViewer";
 
 export default function ScreeningResultPage({
@@ -144,8 +144,6 @@ export default function ScreeningResultPage({
           </button>
         </div>
       </div>
-
-      <ResearchDisclosureBanner compact />
 
       {isUncertain && (
         <div
@@ -324,11 +322,6 @@ export default function ScreeningResultPage({
               </div>
             </dl>
           </Card>
-
-          <InfoCallout title="Healthy Results & Limitations">
-            A Healthy Nail prediction does not exclude dermatological or systemic disease. Consult a
-            qualified healthcare professional for any concerning nail changes.
-          </InfoCallout>
         </div>
       </div>
     </div>

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowRight, Camera, CheckCircle2, Cpu, Eye, FileText, ShieldCheck } from "lucide-react";
-import { Card, ResearchDisclosureBanner, SectionHeader } from "@/components/ui/Primitives";
+import { Card, SectionHeader } from "@/components/ui/Primitives";
 
 export default function HowItWorksPage() {
   const steps = [
@@ -44,7 +44,6 @@ export default function HowItWorksPage() {
         title="How NailScan-AI works"
         description="Every step from photo capture to visual explanation is deterministic, transparent, and backed by actual model execution."
       />
-      <ResearchDisclosureBanner />
       <div className="grid gap-5 md:grid-cols-2">
         {steps.map((s) => (
           <Card key={s.title} className="p-6">
