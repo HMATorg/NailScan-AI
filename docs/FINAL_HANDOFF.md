@@ -38,5 +38,7 @@ NailScan-AI has been engineered end-to-end as a production-oriented, explainable
 4. **Next.js Advisory:** `npm audit` noted `next@15.2.4` has a known advisory (`CVE-2025-66478`); upgrading to a patched Next.js 15.5.x release is recommended before public internet exposure.
 5. **Regulatory Compliance:** Security controls do not confer HIPAA, GDPR, FDA SaMD, or CE-MDR certification.
 
-## 6. Final Readiness Assessment
-**Research Prototype Deployment Ready (Local / Staging / Academic Evaluation).** Not cleared for autonomous clinical diagnosis or unvalidated clinical deployment.
+## 6. Phase II Multi-Agent Upgrade & Final Readiness Assessment
+NailScan-AI has been upgraded with a verified 7-agent hybrid multi-agent intelligence architecture (`A01`–`A07`), 10 additive database tables (`0002_multi_agent_schema.py`), curated citation-validated medical knowledge base, deterministic symptom-safety screening rules, parallel Explainability + Knowledge execution, persistent workflow checkpoints, and a 7-tab result workspace. See [Phase II Final Handoff](agentic/FINAL_HANDOFF.md) and [Phase II Traceability](agentic/REQUIREMENTS_TRACEABILITY.md) for full Phase II verification evidence (`7 passed` backend/multi-agent tests, `2 passed` frontend tests, 21/21 routes built).
+
+**Status:** Research Prototype Deployment Ready (Local / Staging / Academic Evaluation). Not cleared for autonomous clinical diagnosis or unvalidated clinical deployment.

@@ -6,12 +6,17 @@ NailScan-AI is a full-stack explainable AI web platform for nail condition scree
 
 ## Key Features
 
-- **Real-Time Camera & Image Upload (`/screen`):** Mobile-first `getUserMedia` camera capture with alignment guide, front/rear camera switching, desktop drag-and-drop upload, local preview checks, rotation, and live SSE progress streaming.
-- **Deterministic Image Quality Assessment:** Validates format, file size, decompression limits, resolution, sharpness (Laplacian variance), illumination, contrast, and compression before running inference.
-- **Calibrated DenseNet-201 Inference:** Exact `square_pad_128_bicubic` (`224×224`) preprocessing, temperature scaling ($T = 1.6902$), and confidence abstention threshold ($\tau = 0.4505$) across 6 trained categories (`acral_lentiginous_melanoma`, `blue_finger`, `clubbing`, `healthy_nail`, `onychogryphosis`, `pitting`).
-- **Interactive Grad-CAM Explainability:** Real gradient-based activation maps over `features.norm5` unpadded to original image coordinates, with Overlay, Before/After Compare Slider, Side-by-Side, Heatmap, Original, and Opacity controls.
-- **Structured PDF Reports:** Downloadable ReportLab PDF screening reports including original photo, Grad-CAM overlay, calibrated class distribution, and quality metrics.
-- **Multi-Role Workspaces:** Guest (ephemeral screening), Registered User (`/dashboard`, `/history`, `/compare`, `/profile`), Clinical Reviewer (`/reviewer` for explicitly shared screenings), and Administrator (`/admin` for health, model registry activation/rollback, users, and audit logs).
+- **7-Agent Hybrid Multi-Agent Architecture (`A01`–`A07`):**
+  - **A01 Image Quality Agent:** Deterministic OpenCV/PIL integrity, blur, illumination, contrast, and EXIF validation.
+  - **A02 Classification Agent:** Calibrated DenseNet-201 inference (`square_pad_128_bicubic`, $T = 1.6902$, $\tau = 0.4505$) across 6 trained categories (`acral_lentiginous_melanoma`, `blue_finger`, `clubbing`, `healthy_nail`, `onychogryphosis`, `pitting`).
+  - **A03 Explainability Agent:** Real gradient-based Grad-CAM over `features.norm5` with exact letterbox unpadding and interactive Overlay / Compare Slider / Side-by-Side / Opacity controls.
+  - **A04 Knowledge Agent:** Curated authoritative medical knowledge base (AAD, DermNet, MedlinePlus, NHS) with hybrid retrieval, citation validation, prompt-injection sanitization, and zero raw image access.
+  - **A05 Screening Agent:** Optional skippable symptom questionnaire and deterministic versioned screening rules with independent warning-symptom safety escalation (even on rejected images or uncertain predictions).
+  - **A06 Report Agent:** Consolidates A01–A05 outputs into both a structured v2.0 machine-readable JSON report and a formatted ReportLab PDF screening report.
+  - **A07 Master Orchestration Agent:** Directed execution graph with conditional quality & uncertainty gates, parallel `A03 || A04` execution, persistent `workflow_checkpoints`, interruption retry recovery, and sequenced SSE (`Last-Event-ID`) streaming.
+- **Real-Time Camera & Multi-Agent Scanner (`/screen`):** Mobile-first `getUserMedia` camera capture with alignment guide, desktop drag-and-drop upload, optional symptom questionnaire, and live 7-agent execution panel.
+- **Unified 7-Tab Result Workspace (`/screenings/[id]`):** Overview, Image Quality, AI Explanation (Grad-CAM), Condition Info & Verified Citations, Screening Guidance, Agent Activity Timeline (with retry/resume), and Reports (PDF + JSON).
+- **Multi-Role Workspaces:** Guest (ephemeral), Registered User (`/dashboard`, `/history`, `/compare`, `/profile`), Clinical Reviewer (`/reviewer`), and Administrator (`/admin` with Agent Operations, Knowledge & Rules governance, Model Registry, Users, and Audit Logs).
 - **Model Evaluation Dashboard (`/research`):** Displays exported validation benchmarks, training/validation loss curves, per-class precision/recall/F1, and the internal test confusion matrix.
 
 ---
@@ -161,3 +166,4 @@ NailScan-AI/
 - [Test Plan](docs/TEST_PLAN.md) | [Test Report](docs/TEST_REPORT.md) | [Performance Report](docs/PERFORMANCE_REPORT.md)
 - [Deployment Guide](docs/DEPLOYMENT_GUIDE.md) | [User Manual](docs/USER_MANUAL.md) | [Admin Manual](docs/ADMIN_MANUAL.md) | [Maintenance Guide](docs/MAINTENANCE_GUIDE.md)
 - [Final Handoff](docs/FINAL_HANDOFF.md)
+- **Phase II Multi-Agent Docs:** [Multi-Agent Architecture](docs/agentic/MULTI_AGENT_ARCHITECTURE.md) | [Agent Specifications](docs/agentic/AGENT_SPECIFICATIONS.md) | [Knowledge & Screening Policy](docs/agentic/KNOWLEDGE_AND_SCREENING_POLICY.md) | [Phase II Test Report](docs/agentic/TEST_AND_PERFORMANCE_REPORT.md) | [Phase II Traceability](docs/agentic/REQUIREMENTS_TRACEABILITY.md) | [Phase II Final Handoff](docs/agentic/FINAL_HANDOFF.md)

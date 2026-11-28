@@ -53,3 +53,25 @@ Interactive OpenAPI specification is served live at `GET /api/v1/docs` and `GET 
 | `GET` | `/api/v1/health/live` | Liveness probe |
 | `GET` | `/api/v1/health/ready` | Readiness probe (DB + model runtime) |
 | `GET` | `/api/v1/version` | Application and active model version |
+
+## Phase II — Multi-Agent Workflows, Knowledge & Agent Operations
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/v1/screenings/{id}/workflow/start` | Start idempotent 7-agent orchestrated workflow (with optional symptoms) |
+| `GET` | `/api/v1/screenings/{id}/workflow` | Retrieve latest workflow run, checkpoint state, and agent executions |
+| `GET` | `/api/v1/screenings/{id}/workflow/agents` | List per-agent execution records, durations, warnings, and errors |
+| `GET` | `/api/v1/screenings/{id}/workflow/events` | Sequenced SSE stream supporting `Last-Event-ID` replay |
+| `POST` | `/api/v1/screenings/{id}/workflow/cancel` | Request cancellation of an active workflow |
+| `POST` | `/api/v1/screenings/{id}/workflow/retry` | Resume unfinished agents from the last persisted checkpoint |
+| `GET` | `/api/v1/screenings/{id}/agents/{quality\|classification\|explainability\|knowledge\|guidance\|report}` | Retrieve individual typed agent output |
+| `GET` | `/api/v1/screenings/{id}/report/json` | Download structured v2.0 machine-readable JSON screening report |
+| `GET` | `/api/v1/knowledge/conditions` | List approved curated condition knowledge entries |
+| `GET` | `/api/v1/knowledge/conditions/{id}` | Retrieve condition knowledge by ID or model class label |
+| `GET` | `/api/v1/knowledge/sources` | List approved authoritative medical knowledge sources |
+| `GET` | `/api/v1/admin/agents` | List all 7 registered agents and capabilities (Admin only) |
+| `GET` | `/api/v1/admin/agents/health` | Live health check summary for A01–A07 (Admin only) |
+| `GET` | `/api/v1/admin/workflows` | List workflow runs with status filtering (Admin only) |
+| `GET` | `/api/v1/admin/workflows/{id}` | Inspect workflow execution detail (Admin only) |
+| `GET` | `/api/v1/admin/agent-metrics` | Aggregated workflow counts, per-agent success rates, avg/p50/p95 latencies |
+| `GET/POST` | `/api/v1/admin/knowledge/sources` | Inspect or ingest medical knowledge sources with audit logging |
+| `GET/PATCH` | `/api/v1/admin/screening-rules` | Inspect or update screening rule approval status and activation |
