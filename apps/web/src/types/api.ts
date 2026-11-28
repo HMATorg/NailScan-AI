@@ -171,3 +171,133 @@ export interface EvaluationData {
   };
   disclosures: string[];
 }
+
+// Phase II — Multi-Agent Contracts
+export interface SymptomQuestionnaire {
+  symptom_duration?: string | null;
+  pain?: boolean | null;
+  swelling?: boolean | null;
+  bleeding?: boolean | null;
+  discharge?: boolean | null;
+  recent_injury?: boolean | null;
+  rapid_changes?: boolean | null;
+  fever?: boolean | null;
+  relevant_medical_history?: string | null;
+}
+
+export interface AgentEventStreamItem {
+  event_id: string;
+  screening_id: string;
+  workflow_run_id: string;
+  execution_id?: string | null;
+  trace_id?: string | null;
+  sequence_number: number;
+  agent_id: string;
+  agent_name: string;
+  event_type: string;
+  status: string;
+  message: string;
+  duration_ms?: number | null;
+  timestamp: string;
+  safe_public_metadata?: Record<string, unknown>;
+}
+
+export interface CitationItem {
+  source_id: string;
+  title: string;
+  organization: string;
+  source_url: string;
+  publication_date?: string | null;
+  content_version: string;
+  review_status: string;
+}
+
+export interface KnowledgeAgentOutput {
+  knowledge_status: "AVAILABLE" | "KNOWLEDGE_UNAVAILABLE" | "UNCERTAIN_SUPPRESSED";
+  condition_name?: string | null;
+  canonical_class?: string | null;
+  educational_summary?: string | null;
+  possible_causes: string[];
+  common_symptoms: string[];
+  risk_factors: string[];
+  general_precautions: string[];
+  consultation_guidance?: string | null;
+  citations: CitationItem[];
+  retrieved_excerpts: string[];
+  evidence_version: string;
+  review_status: string;
+  limitations: string;
+}
+
+export interface ScreeningGuidanceOutput {
+  guidance_status: "GUIDANCE_AVAILABLE" | "INSUFFICIENT_INFORMATION" | "RESEARCH_FALLBACK";
+  consultation_recommendation: string;
+  attention_category:
+    | "GENERAL_PROFESSIONAL_REVIEW"
+    | "PROMPT_PROFESSIONAL_REVIEW"
+    | "URGENT_MEDICAL_ATTENTION"
+    | "INSUFFICIENT_INFORMATION"
+    | "RETAKE_REQUIRED";
+  rule_ids_applied: string[];
+  evidence_references: string[];
+  reported_symptoms_considered: string[];
+  missing_information: string[];
+  safety_warnings: string[];
+  uncertainty_disclosure?: string | null;
+  screening_rule_version: string;
+}
+
+export interface ReportAgentOutput {
+  report_status: "READY" | "PARTIAL" | "FAILED";
+  report_id?: string | null;
+  report_version: string;
+  pdf_reference?: string | null;
+  json_reference?: string | null;
+  report_checksum?: string | null;
+  included_sections: string[];
+  unavailable_sections: string[];
+  generation_duration_ms: number;
+}
+
+export interface WorkflowAgentRecord {
+  execution_id: string;
+  agent_key: string;
+  agent_name: string;
+  agent_version: string;
+  status: string;
+  duration_ms: number | null;
+  retry_count: number;
+  error_code?: string | null;
+  warnings: string[];
+  errors: string[];
+  evidence_references: string[];
+  output?: Record<string, unknown> | null;
+  started_at?: string | null;
+  completed_at?: string | null;
+}
+
+export interface WorkflowDetail {
+  workflow_run_id: string;
+  screening_id: string;
+  workflow_version: string;
+  status: string;
+  trace_id: string;
+  started_at?: string | null;
+  completed_at?: string | null;
+  duration_ms?: number | null;
+  retry_count: number;
+  checkpoint_version: number;
+  state?: {
+    quality_result?: Record<string, unknown> | null;
+    classification_result?: Record<string, unknown> | null;
+    explainability_result?: Record<string, unknown> | null;
+    knowledge_result?: KnowledgeAgentOutput | null;
+    screening_guidance_result?: ScreeningGuidanceOutput | null;
+    report_result?: ReportAgentOutput | null;
+    completed_agents?: string[];
+    skipped_agents?: string[];
+    failed_agents?: string[];
+    warnings?: string[];
+  } | null;
+  agents: WorkflowAgentRecord[];
+}

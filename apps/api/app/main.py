@@ -8,7 +8,7 @@ from fastapi import FastAPI, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from app.api.v1 import admin, auth, models, reviewer, screenings, system
+from app.api.v1 import admin, auth, knowledge, models, reviewer, screenings, system, workflows
 from app.core.config import get_settings
 from app.core.logging import configure_logging, get_logger
 from app.database.base import AsyncSessionLocal, init_db
@@ -92,5 +92,7 @@ app.include_router(system.router, prefix=API_PREFIX)
 app.include_router(auth.router, prefix=API_PREFIX)
 app.include_router(models.router, prefix=API_PREFIX)
 app.include_router(screenings.router, prefix=API_PREFIX)
+app.include_router(workflows.router, prefix=API_PREFIX)
+app.include_router(knowledge.router, prefix=API_PREFIX)
 app.include_router(reviewer.router, prefix=API_PREFIX)
 app.include_router(admin.router, prefix=API_PREFIX)

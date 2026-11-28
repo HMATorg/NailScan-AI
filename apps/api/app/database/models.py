@@ -324,3 +324,177 @@ class ApplicationSetting(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
     )
+
+
+# =============================================================================
+# PHASE II — MULTI-AGENT INTELLIGENCE, KNOWLEDGE BASE & SCREENING RULES TABLES
+# =============================================================================
+
+
+class AgentDefinition(Base):
+    __tablename__ = "agent_definitions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    agent_key: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    version: Mapped[str] = mapped_column(String(32), nullable=False, default="2.0.0")
+    description: Mapped[str] = mapped_column(Text, nullable=False, default="")
+    configuration: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=_utcnow, onupdate=_utcnow, nullable=False
+    )
+
+
+class AgentWorkflowRun(Base):
+    __tablename__ = "agent_workflow_runs"
+    __table_args__ = (
+        Index("ix_workflow_runs_screening_created", "screening_id", "started_at"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    screening_id: Mapped[str] = mapped_column(
+        ForeignKey("screenings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    workflow_version: Mapped[str] = mapped_column(String(32), nullable=False, default="2.0.0")
+    idempotency_key: Mapped[str | None] = mapped_column(String(128), nullable=True, index=True)
+    status: Mapped[str] = mapped_column(String(48), nullable=False, default="CREATED", index=True)
+    trace_id: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    input_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    summary_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class AgentExecution(Base):
+    __tablename__ = "agent_executions"
+    __table_args__ = (
+        Index("ix_agent_exec_run_agent", "workflow_run_id", "agent_key"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    workflow_run_id: Mapped[str] = mapped_column(
+        ForeignKey("agent_workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    agent_definition_id: Mapped[str | None] = mapped_column(
+        ForeignKey("agent_definitions.id", ondelete="SET NULL"), nullable=True
+    )
+    agent_key: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    agent_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    agent_version: Mapped[str] = mapped_column(String(32), nullable=False, default="2.0.0")
+    status: Mapped[str] = mapped_column(String(32), nullable=False, default="PENDING", index=True)
+    input_reference: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    output_reference: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    evidence_references: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    warnings: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    errors: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    started_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    duration_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    retry_count: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    error_code: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+
+class AgentEvent(Base):
+    __tablename__ = "agent_events"
+    __table_args__ = (
+        Index("ix_agent_events_run_seq", "workflow_run_id", "sequence_number"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    workflow_run_id: Mapped[str] = mapped_column(
+        ForeignKey("agent_workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    agent_execution_id: Mapped[str | None] = mapped_column(
+        ForeignKey("agent_executions.id", ondelete="SET NULL"), nullable=True
+    )
+    sequence_number: Mapped[int] = mapped_column(Integer, nullable=False)
+    event_type: Mapped[str] = mapped_column(String(64), nullable=False)
+    status: Mapped[str] = mapped_column(String(32), nullable=False)
+    message: Mapped[str] = mapped_column(String(500), nullable=False)
+    public_metadata: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class WorkflowCheckpoint(Base):
+    __tablename__ = "workflow_checkpoints"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    workflow_run_id: Mapped[str] = mapped_column(
+        ForeignKey("agent_workflow_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    checkpoint_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    state_reference: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    completed_nodes: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class KnowledgeSource(Base):
+    __tablename__ = "knowledge_sources"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    title: Mapped[str] = mapped_column(String(255), nullable=False)
+    organization: Mapped[str] = mapped_column(String(160), nullable=False)
+    source_url: Mapped[str] = mapped_column(String(512), nullable=False)
+    publication_date: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    retrieved_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+    content_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0")
+    review_status: Mapped[str] = mapped_column(String(32), nullable=False, default="APPROVED", index=True)
+
+
+class KnowledgeCondition(Base):
+    __tablename__ = "knowledge_conditions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    canonical_name: Mapped[str] = mapped_column(String(160), nullable=False)
+    model_class_mapping: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    structured_content: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    review_status: Mapped[str] = mapped_column(String(32), nullable=False, default="APPROVED", index=True)
+    content_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0")
+    last_reviewed_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+
+
+class KnowledgeChunk(Base):
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    source_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_sources.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    condition_id: Mapped[str] = mapped_column(
+        ForeignKey("knowledge_conditions.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    permitted_content: Mapped[str] = mapped_column(Text, nullable=False)
+    embedding: Mapped[list[float] | None] = mapped_column(JSON, nullable=True)
+    chunk_metadata: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+
+
+class ScreeningRule(Base):
+    __tablename__ = "screening_rules"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    rule_key: Mapped[str] = mapped_column(String(100), unique=True, nullable=False, index=True)
+    rule_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")
+    rule_definition: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    source_reference: Mapped[str] = mapped_column(String(255), nullable=False, default="")
+    approval_status: Mapped[str] = mapped_column(String(32), nullable=False, default="RESEARCH_DRAFT", index=True)
+    active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class ScreeningGuidanceRecord(Base):
+    __tablename__ = "screening_guidance"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    screening_id: Mapped[str] = mapped_column(
+        ForeignKey("screenings.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    rule_version: Mapped[str] = mapped_column(String(32), nullable=False, default="1.0.0")
+    outcome: Mapped[str] = mapped_column(String(64), nullable=False)
+    guidance: Mapped[dict[str, Any]] = mapped_column(JSON, nullable=False, default=dict)
+    evidence_references: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_utcnow, nullable=False)
+

@@ -11,10 +11,87 @@ import { Badge, Card, InfoCallout } from "@/components/ui/Primitives";
 export default function AdminPage() {
   const { user, hasRole } = useAuth();
   const queryClient = useQueryClient();
-  const [tab, setTab] = useState<"overview" | "models" | "users" | "audit">("overview");
+  const [tab, setTab] = useState<"overview" | "agents" | "knowledge" | "models" | "users" | "audit">("overview");
   const [activatingId, setActivatingId] = useState<string | null>(null);
 
   const isAdmin = hasRole("admin");
+
+  const { data: agentMetrics } = useQuery({
+    queryKey: ["admin-agent-metrics"],
+    queryFn: () =>
+      apiFetch<{
+        workflows: {
+          total: number;
+          completed: number;
+          completed_with_warnings: number;
+          rejected: number;
+          failed: number;
+          active: number;
+        };
+        agents: Array<{
+          agent_key: string;
+          agent_name: string;
+          executions: number;
+          succeeded: number;
+          failed: number;
+          skipped: number;
+          retries: number;
+          success_rate: number;
+          avg_latency_ms: number | null;
+          p50_latency_ms: number | null;
+          p95_latency_ms: number | null;
+        }>;
+      }>("/admin/agent-metrics"),
+    enabled: isAdmin && tab === "agents",
+  });
+
+  const { data: agentsHealth } = useQuery({
+    queryKey: ["admin-agents-health"],
+    queryFn: () =>
+      apiFetch<{
+        overall_healthy: boolean;
+        items: Array<{
+          agent_id: string;
+          agent_name: string;
+          agent_version: string;
+          healthy: boolean;
+          status: string;
+        }>;
+      }>("/admin/agents/health"),
+    enabled: isAdmin && tab === "agents",
+  });
+
+  const { data: knowledgeSources } = useQuery({
+    queryKey: ["admin-knowledge-sources"],
+    queryFn: () =>
+      apiFetch<{
+        items: Array<{
+          id: string;
+          title: string;
+          organization: string;
+          source_url: string;
+          review_status: string;
+          content_version: string;
+        }>;
+      }>("/admin/knowledge/sources"),
+    enabled: isAdmin && tab === "knowledge",
+  });
+
+  const { data: screeningRules } = useQuery({
+    queryKey: ["admin-screening-rules"],
+    queryFn: () =>
+      apiFetch<{
+        items: Array<{
+          id: string;
+          rule_key: string;
+          rule_version: string;
+          source_reference: string;
+          approval_status: string;
+          active: boolean;
+        }>;
+      }>("/admin/screening-rules"),
+    enabled: isAdmin && tab === "knowledge",
+  });
 
   const { data: health } = useQuery({
     queryKey: ["admin-health"],
@@ -134,6 +211,8 @@ export default function AdminPage() {
           {(
             [
               ["overview", "Health & Analytics"],
+              ["agents", "Agent Operations"],
+              ["knowledge", "Knowledge & Rules"],
               ["models", "Model Registry"],
               ["users", "Users"],
               ["audit", "Audit Logs"],
@@ -197,6 +276,149 @@ export default function AdminPage() {
               </p>
             </Card>
           </div>
+        </div>
+      )}
+
+      {tab === "agents" && (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              { label: "Total Workflows", val: agentMetrics?.workflows.total ?? "—" },
+              { label: "Completed", val: agentMetrics?.workflows.completed ?? "—" },
+              { label: "With Warnings", val: agentMetrics?.workflows.completed_with_warnings ?? "—" },
+              { label: "Rejected", val: agentMetrics?.workflows.rejected ?? "—" },
+              { label: "Active Now", val: agentMetrics?.workflows.active ?? "—" },
+            ].map((m) => (
+              <Card key={m.label} className="p-4">
+                <p className="text-xs text-[var(--text-secondary)]">{m.label}</p>
+                <p className="mt-1 tabular-nums text-2xl font-semibold">{m.val}</p>
+              </Card>
+            ))}
+          </div>
+
+          <Card className="overflow-x-auto">
+            <div className="border-b border-[var(--border)] px-5 py-4">
+              <h2 className="text-sm font-semibold">Registered Agents & Live Health (A01–A07)</h2>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]">
+                  <th className="px-4 py-2.5">ID</th>
+                  <th className="px-4 py-2.5">Agent</th>
+                  <th className="px-4 py-2.5">Version</th>
+                  <th className="px-4 py-2.5">Health</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {(agentsHealth?.items || []).map((ag) => (
+                  <tr key={ag.agent_id}>
+                    <td className="px-4 py-2.5 font-mono font-semibold">{ag.agent_id}</td>
+                    <td className="px-4 py-2.5 font-medium">{ag.agent_name}</td>
+                    <td className="px-4 py-2.5 font-mono text-[var(--text-secondary)]">v{ag.agent_version}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge variant={ag.healthy ? "success" : "error"}>{ag.status}</Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+
+          <Card className="overflow-x-auto">
+            <div className="border-b border-[var(--border)] px-5 py-4">
+              <h2 className="text-sm font-semibold">Per-Agent Execution Reliability & Latency</h2>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]">
+                  <th className="px-4 py-2.5">Agent</th>
+                  <th className="px-4 py-2.5 text-right">Runs</th>
+                  <th className="px-4 py-2.5 text-right">Success Rate</th>
+                  <th className="px-4 py-2.5 text-right">p50 (ms)</th>
+                  <th className="px-4 py-2.5 text-right">p95 (ms)</th>
+                  <th className="px-4 py-2.5 text-right">Retries</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {(agentMetrics?.agents || []).map((st) => (
+                  <tr key={st.agent_key}>
+                    <td className="px-4 py-2.5 font-medium">{st.agent_name}</td>
+                    <td className="tabular-nums px-4 py-2.5 text-right">{st.executions}</td>
+                    <td className="tabular-nums px-4 py-2.5 text-right">
+                      {(st.success_rate * 100).toFixed(1)}%
+                    </td>
+                    <td className="tabular-nums px-4 py-2.5 text-right">{st.p50_latency_ms ?? "—"}</td>
+                    <td className="tabular-nums px-4 py-2.5 text-right">{st.p95_latency_ms ?? "—"}</td>
+                    <td className="tabular-nums px-4 py-2.5 text-right">{st.retries}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+        </div>
+      )}
+
+      {tab === "knowledge" && (
+        <div className="space-y-6">
+          <Card className="overflow-x-auto">
+            <div className="border-b border-[var(--border)] px-5 py-4">
+              <h2 className="text-sm font-semibold">Curated Medical Knowledge Sources (A04)</h2>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]">
+                  <th className="px-4 py-2.5">Title</th>
+                  <th className="px-4 py-2.5">Organization</th>
+                  <th className="px-4 py-2.5">Version</th>
+                  <th className="px-4 py-2.5">Review Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {(knowledgeSources?.items || []).map((s) => (
+                  <tr key={s.id}>
+                    <td className="px-4 py-2.5 font-medium">{s.title}</td>
+                    <td className="px-4 py-2.5 text-[var(--text-secondary)]">{s.organization}</td>
+                    <td className="px-4 py-2.5 font-mono">v{s.content_version}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge variant={s.review_status === "APPROVED" ? "success" : "warning"}>
+                        {s.review_status}
+                      </Badge>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
+
+          <Card className="overflow-x-auto">
+            <div className="border-b border-[var(--border)] px-5 py-4">
+              <h2 className="text-sm font-semibold">Versioned Screening Rules (A05)</h2>
+            </div>
+            <table className="w-full text-left text-xs">
+              <thead>
+                <tr className="border-b border-[var(--border)] bg-[var(--bg-primary)] text-[var(--text-secondary)]">
+                  <th className="px-4 py-2.5">Rule Key</th>
+                  <th className="px-4 py-2.5">Source Reference</th>
+                  <th className="px-4 py-2.5">Approval Status</th>
+                  <th className="px-4 py-2.5">Active</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border)]">
+                {(screeningRules?.items || []).map((r) => (
+                  <tr key={r.id}>
+                    <td className="px-4 py-2.5 font-mono font-medium">{r.rule_key}</td>
+                    <td className="px-4 py-2.5 text-[var(--text-secondary)]">{r.source_reference}</td>
+                    <td className="px-4 py-2.5">
+                      <Badge variant={r.approval_status === "CLINICALLY_APPROVED" ? "success" : "warning"}>
+                        {r.approval_status}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5">{r.active ? "Yes" : "No"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Card>
         </div>
       )}
 

@@ -9,12 +9,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.config import get_settings
 from app.core.logging import get_logger
 from app.core.security import hash_password
+from app.agents.core.registry import agent_registry
+from app.agents.knowledge.repository import CURATED_CONDITIONS, CURATED_SOURCES
+from app.agents.orchestrator.agent import bootstrap_agents
+from app.agents.screening.rules import DEFAULT_SCREENING_RULES
 from app.database.models import (
+    AgentDefinition,
     ApplicationSetting,
+    KnowledgeChunk,
+    KnowledgeCondition,
+    KnowledgeSource,
     ModelVersion,
     Permission,
     Role,
     RolePermission,
+    ScreeningRule,
     User,
     UserRole,
 )
@@ -174,6 +183,88 @@ async def seed_database(db: AsyncSession) -> None:
         res = await db.execute(select(ApplicationSetting).where(ApplicationSetting.key == key))
         if res.scalar_one_or_none() is None:
             db.add(ApplicationSetting(key=key, value=val, description=desc))
+
+    # 6. Seed Phase II Agent Definitions (A01-A07)
+    bootstrap_agents()
+    for meta in agent_registry.list_metadata():
+        res = await db.execute(select(AgentDefinition).where(AgentDefinition.agent_key == meta.agent_key))
+        if res.scalar_one_or_none() is None:
+            db.add(
+                AgentDefinition(
+                    agent_key=meta.agent_key,
+                    name=meta.agent_name,
+                    version=meta.agent_version,
+                    description=meta.description,
+                    configuration={
+                        "agent_id": meta.agent_id,
+                        "dependencies": meta.dependencies,
+                        "tools": meta.tools,
+                        "capabilities": meta.capabilities,
+                    },
+                    active=meta.active,
+                )
+            )
+
+    # 7. Seed Curated Medical Knowledge Sources, Conditions & Chunks
+    source_id_map: dict[str, str] = {}
+    for src in CURATED_SOURCES:
+        res = await db.execute(select(KnowledgeSource).where(KnowledgeSource.source_url == src["source_url"]))
+        existing = res.scalar_one_or_none()
+        if existing is None:
+            existing = KnowledgeSource(
+                title=src["title"],
+                organization=src["organization"],
+                source_url=src["source_url"],
+                publication_date=src.get("publication_date"),
+                content_version=src.get("content_version", "1.0"),
+                review_status=src.get("review_status", "APPROVED"),
+            )
+            db.add(existing)
+            await db.flush()
+        source_id_map[src["key"]] = existing.id
+
+    for cls_key, cond_data in CURATED_CONDITIONS.items():
+        res = await db.execute(
+            select(KnowledgeCondition).where(KnowledgeCondition.model_class_mapping == cls_key)
+        )
+        cond = res.scalar_one_or_none()
+        if cond is None:
+            cond = KnowledgeCondition(
+                canonical_name=cond_data["canonical_name"],
+                model_class_mapping=cls_key,
+                structured_content=cond_data,
+                review_status="APPROVED",
+                content_version="2.0",
+            )
+            db.add(cond)
+            await db.flush()
+            for idx, chunk_text in enumerate(cond_data.get("chunks", [])):
+                skeys = cond_data.get("source_keys", [])
+                skey = skeys[idx % len(skeys)] if skeys else None
+                if skey and skey in source_id_map:
+                    db.add(
+                        KnowledgeChunk(
+                            source_id=source_id_map[skey],
+                            condition_id=cond.id,
+                            permitted_content=chunk_text,
+                            chunk_metadata={"class": cls_key, "chunk_index": idx},
+                        )
+                    )
+
+    # 8. Seed Versioned Screening Rules (A05)
+    for r in DEFAULT_SCREENING_RULES:
+        res = await db.execute(select(ScreeningRule).where(ScreeningRule.rule_key == r["rule_key"]))
+        if res.scalar_one_or_none() is None:
+            db.add(
+                ScreeningRule(
+                    rule_key=r["rule_key"],
+                    rule_version=r["rule_version"],
+                    rule_definition=r["rule_definition"],
+                    source_reference=r["source_reference"],
+                    approval_status=r["approval_status"],
+                    active=r["active"],
+                )
+            )
 
     await db.commit()
     logger.info("database_seeded")

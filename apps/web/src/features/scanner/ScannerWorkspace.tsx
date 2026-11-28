@@ -4,19 +4,33 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   AlertTriangle,
+  BookOpen,
   Camera,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
+  Cpu,
+  Eye,
+  FileText,
   Loader2,
+  Network,
   RefreshCw,
   RotateCw,
   ShieldCheck,
+  Sparkles,
+  Stethoscope,
   SwitchCamera,
   Upload,
   XCircle,
 } from "lucide-react";
 import { API_BASE, apiFetch, ApiError } from "@/lib/api";
 import { useAuth } from "@/components/providers";
-import type { QualityDetails, Screening, ScreeningEventItem } from "@/types/api";
+import type {
+  AgentEventStreamItem,
+  QualityDetails,
+  Screening,
+  SymptomQuestionnaire,
+} from "@/types/api";
 import { Badge, Card } from "@/components/ui/Primitives";
 
 interface LocalPreviewFeedback {
@@ -24,6 +38,16 @@ interface LocalPreviewFeedback {
   sharpnessHint: "ok" | "low";
   warnings: string[];
 }
+
+const AGENT_ROSTER = [
+  { id: "A01", name: "Image Quality Agent", icon: Sparkles },
+  { id: "A02", name: "Classification Agent", icon: Cpu },
+  { id: "A03", name: "Explainability Agent", icon: Eye },
+  { id: "A04", name: "Knowledge Agent", icon: BookOpen },
+  { id: "A05", name: "Screening Agent", icon: Stethoscope },
+  { id: "A06", name: "Report Agent", icon: FileText },
+  { id: "A07", name: "Master Orchestration Agent", icon: Network },
+];
 
 export function ScannerWorkspace() {
   const router = useRouter();
@@ -48,11 +72,26 @@ export function ScannerWorkspace() {
   const [bodySite, setBodySite] = useState("");
   const [userNotes, setUserNotes] = useState("");
 
+  // Optional Symptom Questionnaire (A05)
+  const [showSymptoms, setShowSymptoms] = useState(false);
+  const [symptoms, setSymptoms] = useState<SymptomQuestionnaire>({
+    symptom_duration: "",
+    pain: false,
+    swelling: false,
+    bleeding: false,
+    discharge: false,
+    recent_injury: false,
+    rapid_changes: false,
+    fever: false,
+  });
+
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [serverQuality, setServerQuality] = useState<QualityDetails | null>(null);
   const [activeScreeningId, setActiveScreeningId] = useState<string | null>(null);
-  const [events, setEvents] = useState<ScreeningEventItem[]>([]);
+  const [agentStates, setAgentStates] = useState<
+    Record<string, { status: string; message: string; duration_ms?: number | null }>
+  >({});
   const [dragActive, setDragActive] = useState(false);
 
   const stopCamera = useCallback(() => {
@@ -108,7 +147,6 @@ export function ScannerWorkspace() {
     return () => stopCamera();
   }, [mode, facingMode, previewUrl, startCamera, stopCamera]);
 
-  // Lightweight local browser-side preview quality assessment (no raw frames sent to server)
   const analyzePreviewLocally = useCallback((imgUrl: string) => {
     const img = new Image();
     img.onload = () => {
@@ -212,9 +250,7 @@ export function ScannerWorkspace() {
     return new Promise((resolve) => {
       canvas.toBlob(
         (blob) => {
-          resolve(
-            blob ? new File([blob], sourceFile.name, { type: "image/jpeg" }) : sourceFile
-          );
+          resolve(blob ? new File([blob], sourceFile.name, { type: "image/jpeg" }) : sourceFile);
         },
         "image/jpeg",
         0.92
@@ -228,14 +264,16 @@ export function ScannerWorkspace() {
       return;
     }
     if (!consent) {
-      setError("Please confirm the research screening consent before submitting.");
+      setError("Please confirm consent before submitting.");
       return;
     }
 
     setError(null);
     setSubmitting(true);
-    setEvents([]);
     setServerQuality(null);
+    setAgentStates({
+      A07: { status: "RUNNING", message: "Initializing multi-agent workflow..." },
+    });
 
     try {
       const idempotencyKey =
@@ -243,7 +281,6 @@ export function ScannerWorkspace() {
           ? crypto.randomUUID()
           : `${Date.now()}-${Math.random()}`;
 
-      // 1. Create screening session with consent
       const created = await apiFetch<Screening>("/screenings", {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey },
@@ -257,7 +294,6 @@ export function ScannerWorkspace() {
       });
       setActiveScreeningId(created.id);
 
-      // 2. Upload image & run deterministic server quality assessment
       const uploadFile = await prepareRotatedBlob(file, rotation);
       const fd = new FormData();
       fd.append("file", uploadFile);
@@ -269,9 +305,22 @@ export function ScannerWorkspace() {
         method: "POST",
         body: fd,
       });
-
       setServerQuality(uploadRes.quality);
-      if (!uploadRes.accepted) {
+
+      const hasAnySymptom =
+        Boolean(symptoms.symptom_duration?.trim()) ||
+        Boolean(
+          symptoms.pain ||
+            symptoms.swelling ||
+            symptoms.bleeding ||
+            symptoms.discharge ||
+            symptoms.recent_injury ||
+            symptoms.rapid_changes ||
+            symptoms.fever
+        );
+
+      // Start the 7-agent orchestrated workflow (even if quality rejected and symptoms reported!)
+      if (!uploadRes.accepted && !hasAnySymptom) {
         setSubmitting(false);
         setError(
           uploadRes.quality.guidance.join(" ") ||
@@ -280,67 +329,82 @@ export function ScannerWorkspace() {
         return;
       }
 
-      // 3. Trigger real backend analysis pipeline & stream SSE events (with polling fallback)
-      await apiFetch(`/screenings/${created.id}/analyze`, {
-        method: "POST",
-        body: JSON.stringify({ generate_gradcam: true, sync: false }),
-      });
-
-      const es = new EventSource(`${API_BASE}/screenings/${created.id}/events`, {
+      const es = new EventSource(`${API_BASE}/screenings/${created.id}/workflow/events`, {
         withCredentials: true,
       });
 
-      const finishToResult = () => {
+      const goResult = () => {
         es.close();
         router.push(`/screenings/${created.id}`);
       };
 
       es.onmessage = (msg) => {
         try {
-          const evt = JSON.parse(msg.data) as ScreeningEventItem;
-          setEvents((prev) =>
-            prev.some((e) => e.id === evt.id) ? prev : [...prev, evt]
-          );
-          if (evt.stage === "COMPLETED") {
-            finishToResult();
-          } else if (evt.stage === "FAILED" || evt.stage === "CANCELLED") {
+          const evt = JSON.parse(msg.data) as AgentEventStreamItem;
+          if (evt.agent_id) {
+            setAgentStates((prev) => ({
+              ...prev,
+              [evt.agent_id]: {
+                status: evt.status,
+                message: evt.message,
+                duration_ms: evt.duration_ms,
+              },
+            }));
+          }
+          if (
+            evt.event_type === "WORKFLOW_COMPLETED" ||
+            evt.event_type === "WORKFLOW_COMPLETED_WITH_WARNINGS"
+          ) {
+            goResult();
+          } else if (
+            evt.event_type === "WORKFLOW_FAILED" ||
+            evt.event_type === "WORKFLOW_CANCELLED"
+          ) {
             es.close();
             setSubmitting(false);
-            setError(evt.message || "Screening analysis did not complete.");
+            setError(evt.message || "Multi-agent workflow did not complete.");
           }
         } catch {
-          // ignore malformed keepalive
+          // ignore keepalives
         }
       };
 
       es.onerror = () => {
         es.close();
-        // Polling fallback
         const poll = async () => {
           try {
-            const st = await apiFetch<{
-              status: string;
-              error_message?: string;
-              events: ScreeningEventItem[];
-            }>(`/screenings/${created.id}/status`);
-            setEvents(st.events || []);
-            if (st.status === "COMPLETED") {
+            const wf = await apiFetch<{ status: string }>(`/screenings/${created.id}/workflow`);
+            if (
+              wf.status === "COMPLETED" ||
+              wf.status === "COMPLETED_WITH_WARNINGS" ||
+              wf.status === "REJECTED"
+            ) {
               router.push(`/screenings/${created.id}`);
               return;
             }
-            if (st.status === "FAILED" || st.status === "CANCELLED") {
+            if (wf.status === "FAILED" || wf.status === "CANCELLED") {
               setSubmitting(false);
-              setError(st.error_message || "Analysis failed.");
+              setError(`Workflow ended with status: ${wf.status}`);
               return;
             }
             setTimeout(poll, 1000);
           } catch {
-            setSubmitting(false);
-            setError("Lost connection while checking analysis progress.");
+            setTimeout(poll, 1000);
           }
         };
         poll();
       };
+
+      await apiFetch(`/screenings/${created.id}/workflow/start`, {
+        method: "POST",
+        headers: { "Idempotency-Key": `wf-${idempotencyKey}` },
+        body: JSON.stringify({
+          symptoms: hasAnySymptom ? symptoms : null,
+          generate_gradcam: true,
+          generate_report: true,
+          sync: false,
+        }),
+      });
     } catch (err) {
       setSubmitting(false);
       setError(err instanceof ApiError ? err.message : "Unable to complete screening submission.");
@@ -350,7 +414,7 @@ export function ScannerWorkspace() {
   const handleCancel = async () => {
     if (!activeScreeningId) return;
     try {
-      await apiFetch(`/screenings/${activeScreeningId}/cancel`, { method: "POST" });
+      await apiFetch(`/screenings/${activeScreeningId}/workflow/cancel`, { method: "POST" });
     } finally {
       setSubmitting(false);
     }
@@ -361,7 +425,7 @@ export function ScannerWorkspace() {
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-[var(--accent)]">
-            Real-Time AI Screening
+            Multi-Agent AI Screening
           </p>
           <h1 className="mt-1 text-2xl font-semibold tracking-tight sm:text-3xl">
             Capture or upload a nail photograph
@@ -408,13 +472,7 @@ export function ScannerWorkspace() {
             mode === "camera" ? (
               <div className="space-y-4">
                 <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-black">
-                  <video
-                    ref={videoRef}
-                    playsInline
-                    muted
-                    className="h-full w-full object-cover"
-                  />
-                  {/* On-screen nail alignment guide */}
+                  <video ref={videoRef} playsInline muted className="h-full w-full object-cover" />
                   {cameraActive && (
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
                       <div className="h-48 w-36 rounded-[45%] border-2 border-dashed border-white/85 shadow-[0_0_0_9999px_rgba(0,0,0,0.35)]" />
@@ -566,10 +624,10 @@ export function ScannerWorkspace() {
           )}
         </Card>
 
-        {/* Right: Consent, Details & Live Progress */}
+        {/* Right: Details, Optional Symptoms, Consent & Live Multi-Agent Activity */}
         <Card className="flex flex-col justify-between p-5 lg:col-span-5">
           <div className="space-y-4">
-            <h2 className="text-base font-semibold">Submission & Informed Consent</h2>
+            <h2 className="text-base font-semibold">Screening Details & Agent Pipeline</h2>
 
             <div>
               <label htmlFor="bodySite" className="block text-xs font-medium text-[var(--text-secondary)]">
@@ -586,6 +644,61 @@ export function ScannerWorkspace() {
               />
             </div>
 
+            {/* Optional Symptom Questionnaire (A05 Screening Agent) */}
+            <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)]">
+              <button
+                type="button"
+                onClick={() => setShowSymptoms((s) => !s)}
+                disabled={submitting}
+                className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs font-semibold"
+              >
+                <span>Optional Symptom Questionnaire (A05 Screening Agent)</span>
+                {showSymptoms ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+              </button>
+              {showSymptoms && (
+                <div className="space-y-3 border-t border-[var(--border)] px-3.5 py-3 text-xs">
+                  <p className="text-[var(--text-secondary)]">
+                    All questions are optional. Reported warning symptoms are evaluated independently
+                    of image quality or AI confidence.
+                  </p>
+                  <div className="grid grid-cols-2 gap-2">
+                    {(
+                      [
+                        ["pain", "Pain"],
+                        ["swelling", "Swelling"],
+                        ["bleeding", "Bleeding"],
+                        ["discharge", "Discharge"],
+                        ["recent_injury", "Recent injury"],
+                        ["rapid_changes", "Rapid changes"],
+                        ["fever", "Fever"],
+                      ] as const
+                    ).map(([key, label]) => (
+                      <label key={key} className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(symptoms[key])}
+                          onChange={(e) =>
+                            setSymptoms((prev) => ({ ...prev, [key]: e.target.checked }))
+                          }
+                          className="h-3.5 w-3.5 accent-[var(--accent)]"
+                        />
+                        <span>{label}</span>
+                      </label>
+                    ))}
+                  </div>
+                  <input
+                    type="text"
+                    value={symptoms.symptom_duration || ""}
+                    onChange={(e) =>
+                      setSymptoms((prev) => ({ ...prev, symptom_duration: e.target.value }))
+                    }
+                    placeholder="Duration (e.g., 2 weeks, 3 months)"
+                    className="w-full rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 py-1.5 text-xs"
+                  />
+                </div>
+              )}
+            </div>
+
             <div>
               <label htmlFor="userNotes" className="block text-xs font-medium text-[var(--text-secondary)]">
                 Observation notes (optional)
@@ -596,7 +709,7 @@ export function ScannerWorkspace() {
                 value={userNotes}
                 onChange={(e) => setUserNotes(e.target.value)}
                 disabled={submitting}
-                placeholder="Duration of change, recent trauma, lighting context..."
+                placeholder="Additional context..."
                 className="mt-1 w-full rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] px-3 py-2 text-sm"
               />
             </div>
@@ -637,17 +750,16 @@ export function ScannerWorkspace() {
             {serverQuality && !submitting && (
               <div className="rounded-lg border border-[var(--border)] bg-[var(--bg-primary)] p-3 text-xs">
                 <p className="font-semibold">Server Quality Result: {serverQuality.status}</p>
-                <p className="mt-1 text-[var(--text-secondary)]">{serverQuality.limitation_note}</p>
               </div>
             )}
 
-            {/* Real Backend-Driven Progress Timeline */}
+            {/* Live 7-Agent Activity Panel */}
             {submitting && (
               <div className="space-y-2 rounded-xl border border-[var(--border)] bg-[var(--bg-primary)] p-4">
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-2 text-xs font-semibold text-[var(--accent)]">
                     <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    Running Real Model Pipeline
+                    Multi-Agent Orchestration Live
                   </span>
                   <button
                     type="button"
@@ -657,19 +769,39 @@ export function ScannerWorkspace() {
                     Cancel
                   </button>
                 </div>
-                <ol className="mt-2 space-y-1.5 text-xs">
-                  {events.map((ev) => (
-                    <li key={ev.id} className="flex items-start gap-2 text-[var(--text-secondary)]">
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent)]" />
-                      <span>
-                        <strong className="text-[var(--text-primary)]">{ev.stage}:</strong> {ev.message}
-                      </span>
-                    </li>
-                  ))}
-                  {events.length === 0 && (
-                    <li className="text-[var(--text-secondary)]">Uploading image and initializing analysis...</li>
-                  )}
-                </ol>
+                <ul className="mt-2 space-y-2 text-xs">
+                  {AGENT_ROSTER.map((ag) => {
+                    const st = agentStates[ag.id];
+                    const statusVal = st?.status || "PENDING";
+                    const Icon = ag.icon;
+                    return (
+                      <li key={ag.id} className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2">
+                          {statusVal === "RUNNING" ? (
+                            <Loader2 className="mt-0.5 h-3.5 w-3.5 shrink-0 animate-spin text-[var(--accent)]" />
+                          ) : statusVal === "SUCCEEDED" || statusVal === "COMPLETED" ? (
+                            <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--success)]" />
+                          ) : statusVal === "FAILED" ? (
+                            <XCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--error)]" />
+                          ) : (
+                            <Icon className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--text-secondary)]" />
+                          )}
+                          <div>
+                            <p className="font-medium text-[var(--text-primary)]">
+                              {ag.id} — {ag.name}
+                            </p>
+                            {st?.message && (
+                              <p className="text-[11px] text-[var(--text-secondary)]">{st.message}</p>
+                            )}
+                          </div>
+                        </div>
+                        <span className="tabular-nums shrink-0 text-[11px] text-[var(--text-secondary)]">
+                          {st?.duration_ms ? `${st.duration_ms} ms` : statusVal}
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
               </div>
             )}
           </div>
@@ -684,12 +816,12 @@ export function ScannerWorkspace() {
               {submitting ? (
                 <>
                   <Loader2 className="h-4 w-4 animate-spin" />
-                  Analyzing with DenseNet-201...
+                  Running 7-Agent Screening Workflow...
                 </>
               ) : (
                 <>
                   <ShieldCheck className="h-4 w-4" />
-                  Submit for AI Screening
+                  Submit for Multi-Agent Screening
                 </>
               )}
             </button>

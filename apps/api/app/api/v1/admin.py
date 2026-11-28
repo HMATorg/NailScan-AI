@@ -3,19 +3,25 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Annotated, Any
 
+import numpy as np
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel
 from sqlalchemy import desc, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.agents.core.registry import agent_registry
 from app.core.config import get_settings
 from app.database.base import get_db
 from app.database.models import (
+    AgentExecution,
+    AgentWorkflowRun,
     ApplicationSetting,
     AuditLog,
+    KnowledgeSource,
     ModelVersion,
     Role,
     Screening,
+    ScreeningRule,
     User,
     UserRole,
 )
@@ -327,3 +333,267 @@ async def update_application_setting(
     )
     await db.commit()
     return {"key": row.key, "value": row.value}
+
+
+# =============================================================================
+# PHASE II — MULTI-AGENT OPERATIONS, KNOWLEDGE & SCREENING RULES ADMIN APIs
+# =============================================================================
+
+
+class CreateKnowledgeSourceRequest(BaseModel):
+    title: str
+    organization: str
+    source_url: str
+    publication_date: str | None = None
+    review_status: str = "PENDING_REVIEW"
+
+
+class UpdateRuleRequest(BaseModel):
+    approval_status: str | None = None
+    active: bool | None = None
+
+
+@router.get("/agents")
+async def list_registered_agents(
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    return {"items": [m.model_dump() for m in agent_registry.list_metadata()]}
+
+
+@router.get("/agents/health")
+async def get_agents_health(
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    health = await agent_registry.health_summary()
+    return {
+        "overall_healthy": all(h.healthy for h in health),
+        "items": [h.model_dump() for h in health],
+    }
+
+
+@router.get("/workflows")
+async def list_workflows(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+    status_filter: str | None = Query(None, alias="status"),
+    limit: int = Query(50, ge=1, le=200),
+):
+    stmt = select(AgentWorkflowRun).order_by(desc(AgentWorkflowRun.started_at)).limit(limit)
+    if status_filter:
+        stmt = stmt.where(AgentWorkflowRun.status == status_filter)
+    rows = (await db.execute(stmt)).scalars().all()
+    return {
+        "items": [
+            {
+                "id": w.id,
+                "screening_id": w.screening_id,
+                "workflow_version": w.workflow_version,
+                "status": w.status,
+                "trace_id": w.trace_id,
+                "duration_ms": w.duration_ms,
+                "retry_count": w.retry_count,
+                "summary": w.summary_payload,
+                "started_at": w.started_at.isoformat() if w.started_at else None,
+                "completed_at": w.completed_at.isoformat() if w.completed_at else None,
+            }
+            for w in rows
+        ]
+    }
+
+
+@router.get("/workflows/{workflow_id}")
+async def get_workflow_detail(
+    workflow_id: str,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    w = (await db.execute(select(AgentWorkflowRun).where(AgentWorkflowRun.id == workflow_id))).scalar_one_or_none()
+    if w is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Workflow run not found.")
+    execs = (
+        await db.execute(
+            select(AgentExecution)
+            .where(AgentExecution.workflow_run_id == w.id)
+            .order_by(AgentExecution.started_at)
+        )
+    ).scalars().all()
+    return {
+        "id": w.id,
+        "screening_id": w.screening_id,
+        "workflow_version": w.workflow_version,
+        "status": w.status,
+        "trace_id": w.trace_id,
+        "duration_ms": w.duration_ms,
+        "retry_count": w.retry_count,
+        "summary": w.summary_payload,
+        "executions": [
+            {
+                "id": e.id,
+                "agent_key": e.agent_key,
+                "agent_name": e.agent_name,
+                "status": e.status,
+                "duration_ms": e.duration_ms,
+                "error_code": e.error_code,
+                "retry_count": e.retry_count,
+            }
+            for e in execs
+        ],
+    }
+
+
+@router.get("/agent-metrics")
+async def get_agent_metrics(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    runs = (await db.execute(select(AgentWorkflowRun))).scalars().all()
+    execs = (await db.execute(select(AgentExecution))).scalars().all()
+
+    total_wf = len(runs)
+    succeeded_wf = sum(1 for r in runs if r.status == "COMPLETED")
+    partial_wf = sum(1 for r in runs if r.status == "COMPLETED_WITH_WARNINGS")
+    rejected_wf = sum(1 for r in runs if r.status == "REJECTED")
+    failed_wf = sum(1 for r in runs if r.status == "FAILED")
+    active_wf = sum(1 for r in runs if r.status in ("CREATED", "VALIDATING", "RUNNING"))
+
+    per_agent: dict[str, list[AgentExecution]] = {}
+    for ex in execs:
+        per_agent.setdefault(ex.agent_key, []).append(ex)
+
+    agent_stats = []
+    for key, rows in sorted(per_agent.items()):
+        durations = [r.duration_ms for r in rows if r.duration_ms is not None and r.status != "SKIPPED"]
+        succ = sum(1 for r in rows if r.status == "SUCCEEDED")
+        fail = sum(1 for r in rows if r.status in ("FAILED", "TIMED_OUT"))
+        skip = sum(1 for r in rows if r.status == "SKIPPED")
+        retries = sum(r.retry_count for r in rows)
+        denom = max(1, succ + fail)
+        agent_stats.append(
+            {
+                "agent_key": key,
+                "agent_name": rows[0].agent_name,
+                "executions": len(rows),
+                "succeeded": succ,
+                "failed": fail,
+                "skipped": skip,
+                "retries": retries,
+                "success_rate": round(succ / denom, 4),
+                "avg_latency_ms": round(float(np.mean(durations)), 1) if durations else None,
+                "p50_latency_ms": round(float(np.percentile(durations, 50)), 1) if durations else None,
+                "p95_latency_ms": round(float(np.percentile(durations, 95)), 1) if durations else None,
+            }
+        )
+
+    return {
+        "workflows": {
+            "total": total_wf,
+            "completed": succeeded_wf,
+            "completed_with_warnings": partial_wf,
+            "rejected": rejected_wf,
+            "failed": failed_wf,
+            "active": active_wf,
+        },
+        "agents": agent_stats,
+        "privacy_note": "Aggregated operational metrics only. Private participant images are never exposed.",
+    }
+
+
+@router.get("/knowledge/sources")
+async def admin_list_knowledge_sources(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    rows = (await db.execute(select(KnowledgeSource))).scalars().all()
+    return {
+        "items": [
+            {
+                "id": s.id,
+                "title": s.title,
+                "organization": s.organization,
+                "source_url": s.source_url,
+                "publication_date": s.publication_date,
+                "content_version": s.content_version,
+                "review_status": s.review_status,
+                "retrieved_at": s.retrieved_at.isoformat() if s.retrieved_at else None,
+            }
+            for s in rows
+        ]
+    }
+
+
+@router.post("/knowledge/sources", status_code=status.HTTP_201_CREATED)
+async def admin_create_knowledge_source(
+    payload: CreateKnowledgeSourceRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    src = KnowledgeSource(
+        title=payload.title.strip(),
+        organization=payload.organization.strip(),
+        source_url=payload.source_url.strip(),
+        publication_date=payload.publication_date,
+        review_status=payload.review_status,
+    )
+    db.add(src)
+    await db.flush()
+    await record_audit(
+        db,
+        action="admin.knowledge_source_added",
+        resource_type="knowledge_source",
+        resource_id=src.id,
+        actor_id=admin.id,
+        actor_email=admin.email,
+        metadata={"title": src.title, "organization": src.organization},
+    )
+    await db.commit()
+    return {"id": src.id, "title": src.title, "review_status": src.review_status}
+
+
+@router.get("/screening-rules")
+async def admin_list_screening_rules(
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    rows = (await db.execute(select(ScreeningRule))).scalars().all()
+    return {
+        "items": [
+            {
+                "id": r.id,
+                "rule_key": r.rule_key,
+                "rule_version": r.rule_version,
+                "source_reference": r.source_reference,
+                "approval_status": r.approval_status,
+                "active": r.active,
+                "rule_definition": r.rule_definition,
+            }
+            for r in rows
+        ]
+    }
+
+
+@router.patch("/screening-rules/{rule_id}")
+async def admin_update_screening_rule(
+    rule_id: str,
+    payload: UpdateRuleRequest,
+    db: Annotated[AsyncSession, Depends(get_db)],
+    admin: Annotated[User, Depends(require_roles("admin"))],
+):
+    r = (await db.execute(select(ScreeningRule).where(ScreeningRule.id == rule_id))).scalar_one_or_none()
+    if r is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Screening rule not found.")
+    if payload.approval_status is not None:
+        r.approval_status = payload.approval_status
+    if payload.active is not None:
+        r.active = payload.active
+    await record_audit(
+        db,
+        action="admin.screening_rule_updated",
+        resource_type="screening_rule",
+        resource_id=r.id,
+        actor_id=admin.id,
+        actor_email=admin.email,
+        metadata={"approval_status": r.approval_status, "active": r.active},
+    )
+    await db.commit()
+    return {"id": r.id, "rule_key": r.rule_key, "approval_status": r.approval_status, "active": r.active}
+

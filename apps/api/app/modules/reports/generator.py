@@ -43,6 +43,9 @@ def generate_screening_pdf(
     overlay_image_bytes: bytes | None,
     user_display_name: str | None = None,
     body_site: str | None = None,
+    knowledge_result: dict[str, Any] | None = None,
+    guidance_result: dict[str, Any] | None = None,
+    agent_summary: dict[str, Any] | None = None,
 ) -> bytes:
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
@@ -232,6 +235,66 @@ def generate_screening_pdf(
             )
         )
         story.append(q_table)
+        story.append(Spacer(1, 6))
+
+    # Screening Guidance (A05)
+    if guidance_result and guidance_result.get("consultation_recommendation"):
+        story.append(Paragraph("Professional Consultation Guidance (Screening Agent)", h2_style))
+        attn = (guidance_result.get("attention_category") or "GENERAL_PROFESSIONAL_REVIEW").replace("_", " ")
+        story.append(Paragraph(f"<b>Attention Category:</b> {attn}", body_style))
+        story.append(Paragraph(str(guidance_result["consultation_recommendation"]), body_style))
+        if guidance_result.get("safety_warnings"):
+            for w in guidance_result["safety_warnings"]:
+                story.append(Paragraph(f"• Safety Notice: {w}", muted_style))
+        story.append(Spacer(1, 6))
+
+    # Retrieved Educational Knowledge & Citations (A04)
+    if knowledge_result and knowledge_result.get("knowledge_status") == "AVAILABLE":
+        story.append(Paragraph("Educational Condition Reference (Knowledge Agent)", h2_style))
+        if knowledge_result.get("educational_summary"):
+            story.append(Paragraph(str(knowledge_result["educational_summary"]), body_style))
+        citations = knowledge_result.get("citations") or []
+        if citations:
+            story.append(Spacer(1, 4))
+            story.append(Paragraph("<b>Verified References:</b>", body_style))
+            for cit in citations:
+                story.append(
+                    Paragraph(
+                        f"• {cit.get('organization', '')}: {cit.get('title', '')} ({cit.get('source_url', '')})",
+                        muted_style,
+                    )
+                )
+        story.append(Spacer(1, 6))
+
+    # Multi-Agent Execution Summary (A07)
+    if agent_summary:
+        story.append(Paragraph("Multi-Agent Execution Summary", h2_style))
+        ag_rows = [["Agent", "Status", "Duration (ms)"]]
+        for aid in sorted(agent_summary.keys()):
+            rec = agent_summary[aid]
+            ag_rows.append(
+                [
+                    f"{aid} — {rec.get('agent_name', aid)}",
+                    str(rec.get("status", "—")),
+                    str(rec.get("duration_ms", "—")),
+                ]
+            )
+        ag_table = Table(ag_rows, colWidths=[90 * mm, 44 * mm, 40 * mm])
+        ag_table.setStyle(
+            TableStyle(
+                [
+                    ("BACKGROUND", (0, 0), (-1, 0), SURFACE_SOFT),
+                    ("FONTNAME", (0, 0), (-1, 0), "Helvetica-Bold"),
+                    ("FONTSIZE", (0, 0), (-1, -1), 8),
+                    ("GRID", (0, 0), (-1, -1), 0.5, BORDER_COLOR),
+                    ("LEFTPADDING", (0, 0), (-1, -1), 5),
+                    ("RIGHTPADDING", (0, 0), (-1, -1), 5),
+                    ("TOPPADDING", (0, 0), (-1, -1), 3),
+                    ("BOTTOMPADDING", (0, 0), (-1, -1), 3),
+                ]
+            )
+        )
+        story.append(ag_table)
         story.append(Spacer(1, 6))
 
     # Next-Step Guidance & Limitations
