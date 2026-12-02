@@ -27,9 +27,7 @@ NailScan-AI is a full-stack explainable AI web platform for nail condition scree
 - **Python 3.11 – 3.13** and **[uv](https://docs.astral.sh/uv/)** (for local backend)
 - **Node.js 22+** and **npm** (for local frontend)
 - **Docker & Docker Compose v2** (for containerized deployment)
-- **Trained Model Archive:** `nailscan_persistent_v4.zip` (and optional `nailscan_persistent_v4.sha256`)
-
-> Note: Large `.pth` model weight files are excluded from Git history (`.gitignore`) and installed locally into `artifacts/models/` using the provided verification script.
+- **Trained Champion Model Included:** `artifacts/models/champion_cnn.pth` (DenseNet-201) is included directly in the repository so the app works immediately after `git clone`. Optional candidate models (`efficientnetv2_s_best.pth`, `resnet50_best.pth`) can also be installed from `nailscan_persistent_v4.zip` via `scripts/install_artifacts.py`.
 
 ---
 
@@ -41,18 +39,18 @@ git clone https://github.com/HMATorg/NailScan-AI.git
 cd NailScan-AI
 ```
 
-### Step 2: Install and Verify Trained Model Artifacts
-Place `nailscan_persistent_v4.zip` (and `nailscan_persistent_v4.sha256` if available) on your machine, then run:
-```bash
-python scripts/install_artifacts.py /path/to/nailscan_persistent_v4.zip /path/to/nailscan_persistent_v4.sha256
-```
-This script verifies the archive SHA-256 checksum, rejects unsafe paths/symlinks, extracts weights into `artifacts/models/` and evaluation data into `artifacts/evaluation/`, and generates `docs/ARTIFACT_INVENTORY.json`.
-
-### Step 3: Configure Environment Variables
+### Step 2: (Optional) Configure Environment Variables
+Safe local development defaults are built in. For custom or production settings:
 ```bash
 cp .env.example .env
 ```
 Update `SECRET_KEY`, database credentials, and `CORS_ORIGINS` in `.env` before deploying to staging or production.
+
+### Step 3: (Optional) Install Additional Candidate Models
+`artifacts/models/champion_cnn.pth` is already included. If you also have `nailscan_persistent_v4.zip` and want to register `efficientnetv2_s` and `resnet50` in the Admin Model Registry:
+```bash
+python scripts/install_artifacts.py /path/to/nailscan_persistent_v4.zip
+```
 
 ---
 

@@ -20,12 +20,13 @@ apps/web/next-env.d.ts
 .env.local
 .env.*.local
 
-# Large trained weights & incoming archives (never commit binaries to git)
+# Large incoming archives & optional candidate weights (champion_cnn.pth IS tracked for zero-config clone)
 artifacts/incoming/*.zip
 artifacts/incoming/*.sha256
 artifacts/models/*.pth
 artifacts/models/*.pt
 artifacts/models/*.safetensors
+!artifacts/models/champion_cnn.pth
 NailScan-AI-20261128T120633Z-1-001/
 
 # Local storage & SQLite/temp files
