@@ -20,18 +20,15 @@ apps/web/next-env.d.ts
 .env.local
 .env.*.local
 
-# Large incoming archives & optional candidate weights (champion_cnn.pth IS tracked for zero-config clone)
+# Large incoming archives (all trained model .pth files in artifacts/models/ ARE tracked for zero-config installs)
 artifacts/incoming/*.zip
 artifacts/incoming/*.sha256
-artifacts/models/*.pth
-artifacts/models/*.pt
-artifacts/models/*.safetensors
-!artifacts/models/champion_cnn.pth
 NailScan-AI-20261128T120633Z-1-001/
 
-# Local storage & SQLite/temp files
-data/
-storage/
+# Local runtime storage & SQLite/temp files (anchored so app/modules/storage/ is NEVER ignored)
+/data/
+/storage/
+apps/api/data/
 *.db
 *.sqlite
 *.sqlite3
